@@ -56,3 +56,6 @@ next-env.d.ts
 
 # internal AI planning docs (kept on disk, not published)
 docs/superpowers/
+
+# local issue tracker for agent skills (kept on disk, not published)
+.scratch/
