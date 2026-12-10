@@ -16,8 +16,8 @@
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",
-    "lucide-react": "^1.72.0",
-    "next": "16.4.6",
+    "lucide-react": "^1.88.0",
+    "next": "16.5.0",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -33,11 +33,11 @@
     "@vitest/ui": "^4.1.11",
     "dotenv": "^18.0.10",
     "eslint": "^9.39.4",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.0",
     "node-pg-migrate": "^9.0.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vite": "^8.3.8",
+    "vite": "^8.4.1",
     "vitest": "^4.1.11"
   }
 }
