@@ -17,10 +17,10 @@ updates:
     # mensuelle (scripts/veille-dependances.mjs) lit cette plage et signale quand
     # le blocage est levé. `update-types` ne couvrirait pas non plus les PR de sécurité.
     ignore:
-      # Garde @types/node aligné sur la version de Node exécutée (22.x).
+      # Garde @types/node aligné sur la version de Node exécutée (26.x).
       # À relever en même temps que Node dans le Dockerfile.
       - dependency-name: "@types/node"
-        versions: [">=23"]
+        versions: [">=27"]
       # eslint-plugin-import, -jsx-a11y et -react, tirés par eslint-config-next,
       # n'acceptent pas ESLint 10. À retirer quand les trois l'acceptent.
       - dependency-name: "eslint"
