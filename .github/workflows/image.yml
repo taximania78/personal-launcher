@@ -1,0 +1,58 @@
+name: Image Docker
+
+# Construit l'image de production et la démarre sur une base vide : la CI ne teste que
+# le code, une erreur dans le Dockerfile ou l'entrypoint ne se verrait qu'au déploiement.
+# Sans filtre `paths`, pour pouvoir en faire un check requis : un check filtré
+# resterait en attente sur les PR qui ne le déclenchent pas.
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: launcher
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d launcher"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construire l'image
+        run: docker build -t launcher:ci .
+
+      - name: Démarrer l'image (migrations comprises)
+        run: |
+          docker run -d --name launcher --network host \
+            -e HOSTNAME=0.0.0.0 \
+            -e PG_ADMIN_URL_BASE=postgres://postgres:test@localhost:5432/launcher \
+            -e DATABASE_URL=postgres://app_writer:ci_writer@localhost:5432/launcher \
+            -e DATABASE_URL_READ=postgres://app_reader:ci_reader@localhost:5432/launcher \
+            -e APP_READER_PWD=ci_reader \
+            -e APP_WRITER_PWD=ci_writer \
+            -e N8N_WRITER_PWD=ci_n8n \
+            -e N8N_TODO_WEBHOOK_URL=http://localhost/dummy \
+            -e N8N_TODO_WEBHOOK_TOKEN=ci_token \
+            launcher:ci
+
+      - name: Vérifier que la page d'accueil répond
+        run: |
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/
+
+      - name: Logs du conteneur
+        if: ${{ failure() }}
+        run: docker logs launcher
