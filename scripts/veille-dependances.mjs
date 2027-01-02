@@ -78,6 +78,10 @@ export function lireVersion(texte, motif, outil) {
   return version
 }
 
+export function versionPnpm({ packageManager }) {
+  return lireVersion(packageManager ?? '', /^pnpm@(\d+\.\d+\.\d+)/, 'pnpm')
+}
+
 export function constatFinDeSupport(outil, version, releases, aujourdhui) {
   const nom = `${outil} ${versionMajeure(version)}`
   const release = releases.find(({ name }) => name === versionMajeure(version))
@@ -256,12 +260,6 @@ async function main(fichierRapport) {
   const aujourdhui = new Date()
 
   const versionNode = async () => lireVersion(await lire('Dockerfile'), /^FROM node:(\d+)/m, 'Node.js')
-  const versionPnpm = async () =>
-    lireVersion(
-      await lire('.github/workflows/ci.yml'),
-      /pnpm\/action-setup@.*\n\s*with:\s*\{\s*version:\s*(\d+)/,
-      'pnpm',
-    )
   const versionPostgres = async () =>
     lireVersion(await lire('docker-compose.yml'), /image:\s*postgres:(\d+)/, 'PostgreSQL')
 
@@ -272,7 +270,7 @@ async function main(fichierRapport) {
 
   const { constats, erreurs } = await executerControles([
     finDeSupport('Node.js', 'nodejs', versionNode),
-    finDeSupport('pnpm', 'pnpm', versionPnpm),
+    finDeSupport('pnpm', 'pnpm', () => versionPnpm(projet.pkg)),
     finDeSupport('PostgreSQL', 'postgresql', versionPostgres),
     finDeSupport('Next.js', 'nextjs', () => installee('next')),
     finDeSupport('React', 'react', () => installee('react')),

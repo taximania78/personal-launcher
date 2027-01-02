@@ -97,6 +97,20 @@ describe('lireVersion', () => {
   })
 })
 
+describe('versionPnpm', () => {
+  it('lit la version figée par packageManager', () => {
+    expect(veille.versionPnpm({ packageManager: 'pnpm@12.31.0+sha512.abc' })).toBe('12.31.0')
+  })
+
+  it('échoue si pnpm n’est pas figé', () => {
+    expect(() => veille.versionPnpm({ packageManager: undefined })).toThrow(/pnpm/)
+  })
+
+  it('trouve la version figée par ce dépôt', () => {
+    expect(veille.versionPnpm(JSON.parse(readFileSync('package.json', 'utf8')))).toMatch(/^\d+\.\d+\.\d+$/)
+  })
+})
+
 describe('constatFinDeSupport', () => {
   const constat = (release: object) =>
     veille.constatFinDeSupport('Node.js', '22.4.1', [{ name: '22', ...release }], AUJOURDHUI)

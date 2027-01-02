@@ -1,13 +1,16 @@
 FROM node:22-alpine AS base
-RUN corepack enable
 
-FROM base AS deps
+# pnpm dans la version figée par `packageManager` (package.json), la même qu'en CI.
+# Sans corepack, que Node ne fournit plus depuis la v25.
+FROM base AS pnpm
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
+
+FROM pnpm AS deps
 RUN pnpm install --frozen-lockfile
 
-FROM base AS builder
-WORKDIR /app
+FROM pnpm AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Provide dummy env vars so the Zod env validator doesn't throw during
@@ -20,13 +23,20 @@ RUN DATABASE_URL=postgres://x:x@localhost/x \
     UPLOAD_DIR=/app/data/uploads \
     pnpm build
 
-# Migration tooling, self-contained. pnpm installs deps flat in the store and
-# symlinks them, so COPYing just `node-pg-migrate/` loses its deps (yargs, etc.).
-# Install it with npm (flat node_modules) into an isolated /migrate prefix and
-# copy the whole tree — node-pg-migrate then resolves its deps correctly.
-FROM base AS migrate-deps
+# Migration tooling, self-contained. On ne garde que node-pg-migrate et pg dans
+# package.json, mais avec le lockfile et les overrides du projet : mêmes versions
+# que celles testées en CI, correctifs de sécurité compris. `hoisted` donne un
+# node_modules à plat, copiable tel quel (le store de pnpm est fait de symlinks).
+FROM pnpm AS migrate-deps
 WORKDIR /migrate
-RUN npm install --omit=dev --no-audit --no-fund node-pg-migrate@^9.0.0 pg@^8.23.0
+RUN cp /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./ \
+ && node -e 'const fs = require("fs"); \
+      const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")); \
+      const all = { ...pkg.dependencies, ...pkg.devDependencies }; \
+      pkg.dependencies = { "node-pg-migrate": all["node-pg-migrate"], pg: all.pg }; \
+      delete pkg.devDependencies; \
+      fs.writeFileSync("package.json", JSON.stringify(pkg));' \
+ && pnpm install --prod --no-frozen-lockfile --ignore-scripts --config.node-linker=hoisted
 
 FROM base AS runner
 WORKDIR /app
