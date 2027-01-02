@@ -4,14 +4,12 @@ allowBuilds:
 onlyBuiltDependencies:
   - sharp
   - unrs-resolver
-# Force postcss patché : next épingle postcss à 8.4.31 (XSS, alerte Dependabot).
-# vite est traité via une devDependency directe (cf. package.json) car il est tiré
-# comme peerDependency de @vitest/mocker → un override ne le bumpe pas.
-# brace-expansion / js-yaml : DoS CPU/mémoire (pnpm audit), tirés transitivement
-# par eslint, eslint-config-next et node-pg-migrate ; on force les correctifs
-# sans changer de majeure. braces <=3.0.3 n'a pas de correctif publié (dev only).
+# vite n'a pas d'override : il est tiré comme peerDependency de @vitest/mocker, un
+# override ne le bumpe pas. Il est donc déclaré en devDependency dans package.json.
+#
+# Overrides de sécurité, temporaires : la veille mensuelle signale ceux devenus inutiles.
+# node-pg-migrate 9.0.1 exige glob ~14.0.0, vulnérable (GHSA-ph72-6qx5-m2gq,
+# GHSA-w4g8-mp59-hhc3) ; le correctif n'existe qu'en 15.x. Seule `glob()` est utilisée,
+# inchangée en 15. À retirer quand node-pg-migrate acceptera glob >=15.0.14.
 overrides:
-  "postcss@<8.5.10": ">=8.5.10"
-  "brace-expansion@<1.1.21": "^1.1.21"
-  "brace-expansion@>=4 <5.0.12": "^5.0.12"
-  "js-yaml@>=4 <4.3.2": "^4.3.2"
+  "node-pg-migrate>glob": "^15.0.14"
