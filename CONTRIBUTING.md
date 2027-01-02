@@ -14,7 +14,8 @@ Si le projet t'est utile, **forke-le**. La licence MIT te le permet sans conditi
 
 ## Bugs et questions
 
-Les issues sont désactivées, pour la même raison.
+Les issues servent uniquement à la veille automatique des dépendances. Celles qui
+viennent de l'extérieur seront fermées sans réponse, pour la même raison.
 
 ## Failles de sécurité
 
