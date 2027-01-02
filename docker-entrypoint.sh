@@ -15,7 +15,7 @@ OPTS="-c%20app.reader_pwd%3D${APP_READER_PWD}%20-c%20app.writer_pwd%3D${APP_WRIT
 export DATABASE_URL_ADMIN="${PG_ADMIN_URL_BASE}?options=${OPTS}"
 
 echo "Running migrations..."
-node /migrate/node_modules/node-pg-migrate/bin/node-pg-migrate \
+node /migrate/node_modules/absent/bin/absent \
   -m db/migrations -j sql -d DATABASE_URL_ADMIN up
 
 echo "Starting Next.js..."
