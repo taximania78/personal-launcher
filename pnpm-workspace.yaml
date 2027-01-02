@@ -13,3 +13,10 @@ onlyBuiltDependencies:
 # inchangée en 15. À retirer quand node-pg-migrate acceptera glob >=15.0.14.
 overrides:
   "node-pg-migrate>glob": "^15.0.14"
+  # eslint-config-next gère ESLint 10 depuis la 16.4 (il adapte ces trois plugins), mais
+  # eux ne déclarent pas encore l'accepter : sans cela, `pnpm peers check` échoue et
+  # Dependabot abandonne les mises à jour d'ESLint. À retirer un par un, dès que le
+  # plugin accepte ESLint 10 : la veille le signalera.
+  "eslint-plugin-import>eslint:peer": "^10.0.0"
+  "eslint-plugin-jsx-a11y>eslint:peer": "^10.0.0"
+  "eslint-plugin-react>eslint:peer": "^10.0.0"

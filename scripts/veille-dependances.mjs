@@ -43,9 +43,16 @@ export function lireOverrides(workspace) {
   return lignesOverrides(workspace).entrees.map(({ nom }) => nom)
 }
 
+// Un override `parent>paquet:peer` élargit la plage déclarée par le parent, sans rien installer.
+const estDeCompatibilite = (nom) => nom.endsWith(':peer')
+
+export function overridesDeCompatibilite(workspace) {
+  return lireOverrides(workspace).filter(estDeCompatibilite)
+}
+
 // Les overrides @types/* alignent des versions entre elles, ils ne corrigent pas de faille.
 export function overridesDeSecurite(workspace) {
-  return lireOverrides(workspace).filter((nom) => !nom.startsWith('@types/'))
+  return lireOverrides(workspace).filter((nom) => !nom.startsWith('@types/') && !estDeCompatibilite(nom))
 }
 
 export function sansOverride(workspace, nom) {
@@ -68,6 +75,19 @@ export function lireFailles(audit) {
 export function constatOverride(nom, faillesAvant, faillesApres) {
   if ([...faillesApres].some((faille) => !faillesAvant.has(faille))) return null
   return `**Override \`${nom}\`** : peut être retiré de \`pnpm-workspace.yaml\`, aucune faille ne réapparaît sans lui.`
+}
+
+// Faux si au moins un paquet refuse la version de `nom`.
+function estAccepte(nom, peers) {
+  const projet = peers['.']
+  if (!projet?.bad) throw new Error(`pnpm peers check n'a pas abouti pour ${nom}`)
+  return !projet.bad[nom]?.length
+}
+
+export function constatCompatibilite(override, peers) {
+  const cible = override.split('>').at(-1).replace(/:peer$/, '')
+  if (!estAccepte(cible, peers)) return null
+  return `**Override \`${override}\`** : peut être retiré de \`pnpm-workspace.yaml\`, la version installée est acceptée sans lui.`
 }
 
 // --- Fin de support ---
@@ -123,9 +143,7 @@ export function avecVersion(pkg, nom, plage) {
 }
 
 export function constatBlocage({ nom, plage }, peers) {
-  const projet = peers['.']
-  if (!projet?.bad) throw new Error(`pnpm peers check n'a pas abouti pour ${nom}`)
-  if (projet.bad[nom]?.length) return null
+  if (!estAccepte(nom, peers)) return null
   return `**Blocage levé** : plus aucun paquet ne refuse \`${nom}\` ${plage}, la mise à jour peut être testée. Retirer alors son \`ignore\` de \`.github/dependabot.yml\`.`
 }
 
@@ -238,9 +256,16 @@ async function verifierOverrides({ pkg, workspace, lock }) {
 }
 
 // Sans lockfile : les paquets qui bloquent sont pris dans leur version la plus récente.
+const verifierPeers = ({ pkg, workspace }) => dansUneCopie({ pkg, workspace }, ['peers', 'check', '--json'])
+
 async function verifierBlocage(ignore, { pkg, workspace }) {
   const essai = { pkg: avecVersion(pkg, ignore.nom, ignore.plage), workspace }
-  return constatBlocage(ignore, await dansUneCopie(essai, ['peers', 'check', '--json']))
+  return constatBlocage(ignore, await verifierPeers(essai))
+}
+
+async function verifierCompatibilite(nom, { pkg, workspace }) {
+  const essai = { pkg, workspace: sansOverride(workspace, nom) }
+  return constatCompatibilite(nom, await verifierPeers(essai))
 }
 
 async function main(fichierRapport) {
@@ -285,6 +310,7 @@ async function main(fichierRapport) {
       .map((nom) => async () =>
         constatMajeure(installee(nom), await lireJson(`https://registry.npmjs.org/${nom}`), aujourdhui),
       ),
+    ...overridesDeCompatibilite(projet.workspace).map((nom) => () => verifierCompatibilite(nom, projet)),
     () => verifierOverrides(projet),
   ])
 
