@@ -21,10 +21,6 @@ updates:
       # À relever en même temps que Node dans le Dockerfile.
       - dependency-name: "@types/node"
         versions: [">=27"]
-      # eslint-plugin-import, -jsx-a11y et -react, tirés par eslint-config-next,
-      # n'acceptent pas ESLint 10. À retirer quand les trois l'acceptent.
-      - dependency-name: "eslint"
-        versions: [">=10.0.0"]
       # typescript-eslint et eslint-config-next exigent TypeScript <6.1.0 : au-delà,
       # `pnpm lint` plante au démarrage. À retirer quand les deux acceptent la suite.
       - dependency-name: "typescript"

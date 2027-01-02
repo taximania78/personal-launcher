@@ -42,6 +42,32 @@ describe('overridesDeSecurite', () => {
   })
 })
 
+describe('overrides de compatibilité (:peer)', () => {
+  const workspace = 'overrides:\n  "a>glob": "^15"\n  "eslint-plugin-react>eslint:peer": "^10"\n'
+  const nom = 'eslint-plugin-react>eslint:peer'
+  const peers = (bad: object) => ({ '.': { bad, missing: {}, conflicts: [] } })
+
+  it('ne les compte pas parmi les overrides de sécurité', () => {
+    expect(veille.overridesDeSecurite(workspace)).toEqual(['a>glob'])
+  })
+
+  it('les liste à part', () => {
+    expect(veille.overridesDeCompatibilite(workspace)).toEqual([nom])
+  })
+
+  it('se tait tant que le paquet refuse la version sans l’override', () => {
+    expect(veille.constatCompatibilite(nom, peers({ eslint: [{ wantedRange: '^9' }] }))).toBeNull()
+  })
+
+  it('signale un override que le paquet rend inutile', () => {
+    expect(veille.constatCompatibilite(nom, peers({}))).toMatch(/eslint-plugin-react>eslint:peer.*peut être retiré/)
+  })
+
+  it('échoue si pnpm peers check n’a pas répondu', () => {
+    expect(() => veille.constatCompatibilite(nom, { error: {} })).toThrow(/eslint/)
+  })
+})
+
 describe('sansOverride', () => {
   it('retire uniquement l’override demandé', () => {
     const resultat = veille.sansOverride(WORKSPACE, 'glob')
@@ -164,7 +190,7 @@ describe('lireIgnores', () => {
 
   it('sait contrôler tous les ignore du dépôt', () => {
     const ignores = veille.lireIgnores(readFileSync('.github/dependabot.yml', 'utf8'))
-    expect(ignores.map(({ nom }: { nom: string }) => nom)).toEqual(['@types/node', 'eslint', 'typescript'])
+    expect(ignores.map(({ nom }: { nom: string }) => nom)).toEqual(['@types/node', 'typescript'])
   })
 })
 
