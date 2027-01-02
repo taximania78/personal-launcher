@@ -141,4 +141,4 @@ fois). ⚠️ Hors LAN, mettre un reverse-proxy HTTPS devant (bearer en clair si
 
 ## Stack
 
-Next.js 16.2 (App Router, React 19) · TypeScript · Tailwind 4.3 · PostgreSQL 18 · `pg` + `node-pg-migrate` · `zod` · `vitest` · `pnpm` · Node 22 LTS · Docker Compose.
+Next.js 16.2 (App Router, React 19) · TypeScript · Tailwind 4.3 · PostgreSQL 18 · `pg` + `node-pg-migrate` · `zod` · `vitest` · `pnpm` · Node 26 LTS · Docker Compose.

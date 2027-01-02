@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 
 # pnpm dans la version figée par `packageManager` (package.json), la même qu'en CI.
 # Sans corepack, que Node ne fournit plus depuis la v25.
