@@ -133,7 +133,7 @@ Un item par VEVENT, avec `uid`, `summary`, `start`/`end` (ISO UTC), `datetype`, 
 
 1. **Récurrences imbriquées** : les occurrences d'un récurrent sont rangées dans un objet `recurrences` *à l'intérieur* de l'item, et le niveau racine duplique la 1ʳᵉ → traiter `recurrences` **à la place** du racine quand il existe.
 2. **`uid` partagé** : toutes les occurrences d'un récurrent ont le même `uid` (clé d'upsert) → uid synthétique `uid#date` par occurrence, sinon elles s'écrasent mutuellement.
-3. **Champs polymorphes** : `url` est tantôt une string tantôt un objet `{val}` ; `location` parfois une URL de visio ; les journées entières ont `datetype: "date"` (minuit UTC) → on en tire le flag `all_day` pour les afficher « Toute la journée » plutôt qu'une heure parasite.
+3. **Champs polymorphes** : les champs texte (`summary`, `location`, `description`, `url`) sont tantôt une string, tantôt un objet `{ val, params }` dès que la propriété iCal porte un paramètre (ex. `SUMMARY;LANGUAGE=fr:…`) → toujours les lire via `text()`, sinon un seul événement de ce type fait planter la normalisation et **fige toute la table** (ni upsert ni purge) ; `location` parfois une URL de visio ; les journées entières ont `datetype: "date"` (minuit UTC) → on en tire le flag `all_day` pour les afficher « Toute la journée » plutôt qu'une heure parasite.
 
 ### Node Code (normalise → lignes `calendar`)
 
@@ -142,21 +142,25 @@ Un item par VEVENT, avec `uid`, `summary`, `start`/`end` (ISO UTC), `datetype`, 
 const NEXT_OCCURRENCE_ONLY = true;   // true = 1 seule (prochaine) occurrence par récurrent ; false = toutes
 const now = Date.now();
 
+// Champs texte polymorphes : string, ou objet { val, params } (propriété iCal avec paramètre).
+const text = (v) => typeof v === 'string' ? v : (typeof v?.val === 'string' ? v.val : null);
+
 const isInterview = (ev) =>
   /entretien|interview|recruteur|\brh\b|careers?\.|jobs\.|career-ops|video_meeting/i
-    .test(`${ev.summary ?? ''}\n${ev.description ?? ''}`);
+    .test(`${text(ev.summary) ?? ''}\n${text(ev.description) ?? ''}`);
 
 const rows = [];
 function push(uid, ev, occKey) {
-  if (!ev.start || !ev.summary) return;
+  const title = text(ev.summary)?.trim();
+  if (!ev.start || !title) return;
   const start = new Date(ev.start);
   const end = ev.end ? new Date(ev.end) : start;
   rows.push({ json: {
     uid: occKey ? `${uid}#${occKey}` : uid,
-    title: ev.summary.trim(),
+    title,
     starts_at: start.toISOString(),
     ends_at: end.toISOString(),
-    location: typeof ev.location === 'string' ? ev.location : null,
+    location: text(ev.location),
     is_interview: isInterview(ev),
     all_day: ev.datetype === 'date',   // journée entière → affichée « Toute la journée »
   }});
