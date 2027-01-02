@@ -13,11 +13,22 @@ updates:
       default-days: 3
     commit-message:
       prefix: "chore(deps)"
+    # Tout `ignore` doit donner une plage `versions` (et non `update-types`) : la veille
+    # mensuelle (scripts/veille-dependances.mjs) lit cette plage et signale quand
+    # le blocage est levé. `update-types` ne couvrirait pas non plus les PR de sécurité.
     ignore:
-      # Garde @types/node aligné sur la version de Node exécutée (22.x) :
-      # on ne suit que la ligne 22, pas les sauts majeurs (23/24/25/26).
+      # Garde @types/node aligné sur la version de Node exécutée (22.x).
+      # À relever en même temps que Node dans le Dockerfile.
       - dependency-name: "@types/node"
-        update-types: ["version-update:semver-major"]
+        versions: [">=23"]
+      # eslint-plugin-import, -jsx-a11y et -react, tirés par eslint-config-next,
+      # n'acceptent pas ESLint 10. À retirer quand les trois l'acceptent.
+      - dependency-name: "eslint"
+        versions: [">=10.0.0"]
+      # typescript-eslint et eslint-config-next exigent TypeScript <6.1.0 : au-delà,
+      # `pnpm lint` plante au démarrage. À retirer quand les deux acceptent la suite.
+      - dependency-name: "typescript"
+        versions: [">=6.1.0"]
     groups:
       # Patches isolés dans leur propre PR (type semver-patch)
       # → éligibles à l'auto-merge si la CI passe.
